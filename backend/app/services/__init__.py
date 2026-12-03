@@ -16,6 +16,7 @@ from app.services.specimen import SpecimenService
 from app.services.culture import CultureService
 from app.services.sterilization import SterilizationService
 from app.services.solution import SolutionService
+from app.services.adoption import AdoptionService
 from app.services.method import MethodService
 from app.services.validation import ValidationService
 from app.services.waste import WasteService
@@ -38,6 +39,7 @@ SERVICES: dict[str, BaseModuleService] = {
     "culture": CultureService(),
     "sterilization": SterilizationService(),
     "solution": SolutionService(),
+    "adoption": AdoptionService(),
     "method": MethodService(),
     "validation": ValidationService(),
     "waste": WasteService(),

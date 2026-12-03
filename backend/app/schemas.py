@@ -29,3 +29,13 @@ class EntryPayload(BaseModel):
 class ActionPayload(BaseModel):
     action: str
     remark: str | None = None
+
+
+class ReferencePayload(BaseModel):
+    solution_id: int
+
+
+class CorrectionPayload(BaseModel):
+    new_value: str
+    new_unit: str
+    remark: str | None = None

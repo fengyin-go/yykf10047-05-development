@@ -6,7 +6,13 @@
         <p class="page-desc">{{ meta.desc }}</p>
       </div>
       <div class="page-actions">
-        <button class="btn primary" data-testid="open-create" type="button" @click="openCreate">
+        <button
+          v-if="!meta.readOnly"
+          class="btn primary"
+          data-testid="open-create"
+          type="button"
+          @click="openCreate"
+        >
           登记{{ meta.entity }}
         </button>
         <button class="btn" data-testid="export" type="button" @click="exportRows">
@@ -74,8 +80,23 @@
       <form class="modal" @submit.prevent="submitCreate">
         <h3>登记{{ meta.entity }}</h3>
         <label v-for="field in meta.fields" :key="field" class="create-field">
-          <span>{{ field }}</span>
-          <input v-model="createValues[field]" :data-testid="`create-${field}`" :required="meta.fields.slice(0, 3).includes(field)" />
+          <span>{{ field }}{{ isRequired(field) ? ' *' : '' }}</span>
+          <select
+            v-if="field === '浓度单位'"
+            v-model="createValues[field]"
+            :data-testid="`create-${field}`"
+            :required="isRequired(field)"
+          >
+            <option value="" disabled>请选择单位</option>
+            <option v-for="unit in concentrationUnits" :key="unit" :value="unit">{{ unit }}</option>
+          </select>
+          <input
+            v-else
+            v-model="createValues[field]"
+            :data-testid="`create-${field}`"
+            :required="isRequired(field)"
+            :inputmode="field === '标定浓度' || field === '实测浓度(mg/L)' ? 'decimal' : undefined"
+          />
         </label>
         <div class="page-actions">
           <button class="btn" type="button" @click="showCreate = false">取消</button>
@@ -85,6 +106,9 @@
         </div>
       </form>
     </div>
+
+    <SolutionPanel v-if="meta.key === 'solution'" :rows="rows" @changed="reload" />
+    <ValidationPanel v-else-if="meta.key === 'validation'" :rows="rows" @changed="reload" />
 
     <footer class="page-foot">
       <span>共 {{ total }} 条{{ meta.name }}记录</span>
@@ -103,7 +127,10 @@ import {
   moduleMeta,
   runAction as applyAction,
 } from '@/api/backend-service'
+import SolutionPanel from '@/components/SolutionPanel.vue'
+import ValidationPanel from '@/components/ValidationPanel.vue'
 import type { EntryRow } from '@/data/types'
+import { CONCENTRATION_UNITS } from '@/data/units'
 
 const props = defineProps<{ moduleKey: string }>()
 const meta = moduleMeta(props.moduleKey)
@@ -115,12 +142,23 @@ const filterFields = meta.fields.slice(0, 3)
 const showCreate = ref(false)
 const creating = ref(false)
 const createValues = ref<Record<string, string>>({})
+const concentrationUnits = CONCENTRATION_UNITS
+const confirmedStatus = meta.confirmedStatus ?? '已确认'
+const requiredFields = new Set([
+  ...meta.fields.slice(0, 3),
+  ...(meta.extraRequired ?? []),
+])
+
+function isRequired(field: string): boolean {
+  return requiredFields.has(field)
+}
+
 const stats = computed(() => [
   { label: meta.metrics[0], value: total.value },
   { label: meta.metrics[1], value: rows.value.filter((row) => row.status === meta.statuses[1]).length },
   {
     label: meta.metrics[2],
-    value: rows.value.filter((row) => row.status === (meta.statuses.includes('已确认') ? '已确认' : meta.statuses[meta.statuses.length - 1])).length,
+    value: rows.value.filter((row) => String(row.status) === confirmedStatus).length,
   },
 ])
 const statusSummary = computed(() =>

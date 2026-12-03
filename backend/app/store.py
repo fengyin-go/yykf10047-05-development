@@ -45,6 +45,17 @@ class Store:
             finally:
                 self.active.reset(token)
 
+    def save_module(self, module, records):
+        """在当前事务内把另一个模块的改动一并落库，保证跨模块原子提交。"""
+        active = self.active.get()
+        if active is None:
+            raise RuntimeError("save_module 只能在 edit 事务内调用")
+        db, _current, _records = active
+        db.execute(
+            "UPDATE modules SET records=? WHERE name=?",
+            (json.dumps(records, ensure_ascii=False), module),
+        )
+
     @staticmethod
     def read(db, module):
         row = db.execute(
